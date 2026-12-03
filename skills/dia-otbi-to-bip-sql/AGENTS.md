@@ -33,5 +33,11 @@ Oracle Fusion OTBI analysis (`.catalog`) into reviewable BI Publisher SQL.
   values out of this skill; they belong in review output files.
 - Keep the extractor stdlib-only; do not add dependencies for parsing XLSX or
   catalog files.
+- The extractor owns the review-package skeleton, including
+  `fusion-sql/<report>_fusion_draft.sql` (the primary deliverable, emitted as a
+  skeleton and completed by agents in place) and
+  `reference/<report>_otbi_baseline.sql` (the logical baseline). Agents complete
+  files in place instead of restructuring the folder, and never delete or rename
+  the native draft.
 - Review packages produced with the skill freeze their own copies of inputs
   and record hashes; never edit those frozen copies to "fix" history.

@@ -23,7 +23,7 @@ This repository is the reviewed source for DIA skills used in TritonAI Harness o
 | [`dia-new-workspace`](skills/dia-new-workspace/SKILL.md) *(production)* | Choosing and creating a simple or data-analysis workspace, optionally moving confirmed starting files, and handing off to planning | `$dia-new-workspace` |
 | [`dia-plan-my-project`](skills/dia-plan-my-project/SKILL.md) *(production)* | Refining a task or project goal and creating or revising a confirmed `plan.md` with the minimum steps needed to achieve it | `$dia-plan-my-project` |
 | [`dia-bi-publisher-sql-optimizer`](skills/dia-bi-publisher-sql-optimizer/SKILL.md) *(testing)* | Reviewing one BI Publisher SQL dataset with a required SQL Monitor export and confirmed 200-row editor smoke test, proposing behavior-preserving changes, and comparing before/after estimated plans | `$dia-bi-publisher-sql-optimizer` |
-| [`dia-otbi-to-bip-sql`](skills/dia-otbi-to-bip-sql/SKILL.md) *(testing)* | Translating an OTBI analysis in a `.catalog` file into reviewable BI Publisher SQL using an OFC mapping workbook | `$dia-otbi-to-bip-sql` |
+| [`dia-otbi-to-bip-sql`](skills/dia-otbi-to-bip-sql/SKILL.md) *(production)* | Translating an OTBI analysis in a `.catalog` file into reviewable BI Publisher SQL using an OFC mapping workbook | `$dia-otbi-to-bip-sql` |
 | [`dia-tableau-dashboard-docs`](skills/dia-tableau-dashboard-docs/SKILL.md) *(development)* | Drafting internal dashboard-reference and sheet-specs documentation from one workbook-facts file | `$dia-tableau-dashboard-docs` |
 | [`dia-tableau-workbook-audit`](skills/dia-tableau-workbook-audit/SKILL.md) *(development)* | Auditing one Tableau workbook's facts: sheet usage, orphan sheets, duplicate names, calculation reuse, and parameters | `$dia-tableau-workbook-audit` |
 | [`dia-tableau-dataset-intelligence`](skills/dia-tableau-dataset-intelligence/SKILL.md) *(development)* | Building one complete Dataset Intelligence Pack from a TWB or TWBX: identity, dictionary, model/grain, glossary, metric proposals, and questions, with opt-in local Hyper value profiling | `$dia-tableau-dataset-intelligence` |
@@ -45,25 +45,10 @@ V1 supports one file and one selected Excel sheet, read-only SQL, bar and line c
 
 See the [workflow and command contract](skills/dia-local-data-explorer/references/workflow.md). This is a new end-to-end workflow; the existing analysis, workspace, and mockup skills keep their narrower responsibilities.
 
-## OTBI to BI Publisher SQL
-
-Start with `$dia-otbi-to-bipublisher-sql Convert C:\Reports\My Analysis.catalog to BI Publisher database SQL.` The agent inspects the analysis, selects fields using official workbook lineage, resolves joins through current Oracle documentation, translates formulas, and delivers one complete literal SQL candidate for BI Publisher testing. A supplied official workbook can override the bundled Financials or Project Portfolio Management workbook. Established project evidence is reused; the user supplies missing runtime inputs or business intent rather than choosing physical columns and join keys.
-
-The reviewed compiler supports direct attributes, reviewed SUM measures, and conditional formulas; the agent constructs SQL directly when an evidenced conversion exceeds that grammar. Missing comparison exports do not delay a complete candidate. Diagnostics are reserved for specific unresolved construction choices. Parameters, LOVs, and local BIP model packaging from a supplied template are optional requested follow-ups. The analyst runs the SQL, returns exact errors or results for repair, and supplies matching complete exports for reconciliation. Local checks cannot establish Oracle execution or tenant parity.
-
-The priority is correct physical fields, joins, row grain, filters, and calculations. Attribute SQL retains physical rows with plain SELECT by default; `row_policy: otbi_distinct` is available when the user requests OTBI's distinct output. Aggregate SQL preserves its required grouping. Column order, readable aliases, and ordinary sorting are secondary unless a calculation or requested interface depends on them. Row-count comparisons distinguish legitimate repeated displayed values from incorrect join multiplication.
-
-See the [first-use workflow](skills/dia-otbi-to-bipublisher-sql/SKILL.md), [reviewed compilation](skills/dia-otbi-to-bipublisher-sql/references/reviewed-compilation.md), and [validation and handoff](skills/dia-otbi-to-bipublisher-sql/references/validation-and-handoff.md). Run the offline regressions with `python -B scripts/test_otbi_conversion.py`, `python -B scripts/test_otbi_reviewed_conversion.py`, and `python -B scripts/test_otbi_aggregate_conversion.py`.
-
-The [conversion review](docs/otbi-conversion-review.md) records the demonstrated defects, real-catalog findings, corrections, and remaining acceptance work.
-
-For a plain-language tour of every package file and what to inspect first, read the [skill review guide](docs/otbi-skill-review-guide.md).
-
 ## Archived skills
 
 - [`dia-setup-business-insights-folder`](skills/dia-setup-business-insights-folder/SKILL.md) is retained for future use. It is excluded from active catalogs and `-All`; explicit `-Skill` installation remains available for deliberate recovery. Archiving does not remove already installed copies.
 - [`dia-harness-utilization-review`](skills/dia-harness-utilization-review/SKILL.md) is retained for future use. It is excluded from active catalogs and `-All`; explicit `-Skill` installation remains available for deliberate recovery. Archiving does not remove already installed copies.
-- [`dia-otbi-to-bipublisher-sql`](skills/dia-otbi-to-bipublisher-sql/SKILL.md) is retained for future use. It is excluded from active catalogs and `-All`; explicit `-Skill` installation remains available for deliberate recovery. Archiving does not remove already installed copies.
 
 ## Playbooks
 
