@@ -6,10 +6,8 @@ $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $skillsRoot = Join-Path $repositoryRoot 'skills'
 $errors = [System.Collections.Generic.List[string]]::new()
-$testingSkills = [System.Collections.Generic.List[string]]::new()
-$developmentSkills = [System.Collections.Generic.List[string]]::new()
+$activeStages = @{}
 $archivedSkills = [System.Collections.Generic.List[string]]::new()
-$catalogSkills = [System.Collections.Generic.List[string]]::new()
 
 function Add-ValidationError {
     param([string]$Message)
@@ -122,14 +120,8 @@ else {
         elseif ($statusText -eq 'archived') {
             $archivedSkills.Add($skillName)
         }
-        elseif ($statusText -eq 'testing') {
-            $testingSkills.Add($skillName)
-        }
-        elseif ($statusText -eq 'development') {
-            $developmentSkills.Add($skillName)
-        }
-        elseif ($statusText -eq 'production') {
-            $catalogSkills.Add($skillName)
+        else {
+            $activeStages[$skillName] = $statusText
         }
         if (-not $descriptionMatch.Success -or [string]::IsNullOrWhiteSpace($descriptionMatch.Groups['value'].Value)) {
             Add-ValidationError "$(Get-RelativePath $entryPath): missing description"
@@ -164,8 +156,66 @@ else {
     }
 }
 
-$indexPagePath = Join-Path $repositoryRoot 'docs\index.html'
-$indexPageText = if (Test-Path -LiteralPath $indexPagePath -PathType Leaf) { Get-Content -Raw -LiteralPath $indexPagePath } else { '' }
+# Validate the same data used by the browser, without executing JavaScript.
+function Get-CatalogList {
+    param([string]$File, [string]$Name)
+    $source = Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot "docs\catalog\$File")
+    $match = [regex]::Match($source, "(?ms)^const $Name = (\[.*?^\]);")
+    if (-not $match.Success) { throw "Expected JSON array '$Name' in $File." }
+    $rows = ConvertFrom-Json -InputObject $match.Groups[1].Value -NoEnumerate
+    if (-not $rows.Count) { throw "Empty '$Name' in $File." }
+    return ,$rows
+}
+
+$catalogBooks = @{}
+try {
+    $html = Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot 'docs\index.html')
+    foreach ($asset in 'site.css','catalog.js','guidance.js','updates.js','ui.js','toolbox.js','toolbox-detail.js') {
+        if (-not $html.Contains("catalog/$asset") -or -not (Test-Path -LiteralPath (Join-Path $repositoryRoot "docs\catalog\$asset") -PathType Leaf)) {
+            Add-ValidationError "docs/index.html: missing catalog asset or reference '$asset'"
+        }
+    }
+    if ($html -notmatch '<option value="production" selected>') {
+        Add-ValidationError 'docs/index.html: production must be selected by default'
+    }
+    $catalogIds = @('playbooks','diagram-design')
+    $skillRows = Get-CatalogList 'catalog.js' 'skillRows'
+    foreach ($row in $skillRows) {
+        $id = $row[0]
+        $slug = "dia-$id"
+        if ($id -in $catalogIds -or $slug -cnotin $activeStages.Keys -or $row[3] -cne $activeStages[$slug]) {
+            Add-ValidationError "catalog.js: duplicate, inactive or incorrectly staged skill '$slug'"
+        }
+        $catalogIds += $id
+    }
+    foreach ($slug in $activeStages.Keys) {
+        if ($slug.Substring(4) -cnotin $catalogIds) { Add-ValidationError "catalog.js: missing skill '$slug'" }
+    }
+    $bookRows = Get-CatalogList 'catalog.js' 'playbookRows'
+    foreach ($row in $bookRows) {
+        $id = $row[0]
+        if ($id -in $catalogIds -or -not (Test-Path -LiteralPath (Join-Path $repositoryRoot "playbooks\$id.md") -PathType Leaf)) {
+            Add-ValidationError "catalog.js: duplicate or unknown playbook '$id'"
+        }
+        $catalogBooks[$id] = $row
+        $catalogIds += $id
+    }
+    $updates = Get-CatalogList 'updates.js' 'catalogUpdates'
+    $previousDate = [datetime]::MaxValue
+    foreach ($update in $updates) {
+        $date = [datetime]::ParseExact($update.date, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture)
+        if ($date -gt $previousDate) { throw "Put the newest change first. Check $($update.date)." }
+        $previousDate = $date
+        if ([string]::IsNullOrWhiteSpace($update.title) -or [string]::IsNullOrWhiteSpace($update.detail)) {
+            throw "Missing title or detail for $($update.date)."
+        }
+        if ($update.target -cnotin $catalogIds) { throw "Unknown update target '$($update.target)'." }
+    }
+}
+catch {
+    Add-ValidationError "docs/catalog: $($_.Exception.Message)"
+}
+
 $playbooksRoot = Join-Path $repositoryRoot 'playbooks'
 $readmePath = Join-Path $repositoryRoot 'README.md'
 $readmeText = if (Test-Path -LiteralPath $readmePath -PathType Leaf) { Get-Content -Raw -LiteralPath $readmePath } else { '' }
@@ -202,13 +252,11 @@ if (Test-Path -LiteralPath $playbooksRoot -PathType Container) {
                 ForEach-Object { $_.Value.TrimStart('$') } |
                 Select-Object -Unique
         )
-        $playbookSkillStatuses = @{}
         $derivedStatus = 'production'
         foreach ($playbookSkill in $playbookSkills) {
             $playbookSkillEntryPath = Join-Path $skillsRoot "$playbookSkill\SKILL.md"
             if (-not (Test-Path -LiteralPath $playbookSkillEntryPath -PathType Leaf)) {
                 Add-ValidationError "$($playbookFile.Name): referenced skill '$playbookSkill' does not exist under skills/"
-                $playbookSkillStatuses[$playbookSkill] = 'development'
                 $derivedStatus = 'development'
                 continue
             }
@@ -219,7 +267,6 @@ if (Test-Path -LiteralPath $playbooksRoot -PathType Container) {
                 Add-ValidationError "$($playbookFile.Name): referenced skill '$playbookSkill' has no valid metadata.status"
                 $playbookSkillStatus = 'development'
             }
-            $playbookSkillStatuses[$playbookSkill] = $playbookSkillStatus
             if ($playbookSkillStatus -eq 'archived') {
                 Add-ValidationError "$($playbookFile.Name): archived skill '$playbookSkill' cannot be connected to a playbook"
                 $derivedStatus = 'development'
@@ -241,9 +288,6 @@ if (Test-Path -LiteralPath $playbooksRoot -PathType Container) {
             Add-ValidationError "$($playbookFile.Name): body must declare a 'Status:' line matching '$playbookStatus'"
         }
 
-        if ($indexPageText -and -not $indexPageText.Contains($playbookLink)) {
-            Add-ValidationError "docs/index.html: playbook '$playbookName' has no card linking to $playbookLink"
-        }
         if ($readmeText -and -not $readmeText.Contains($playbookLink)) {
             Add-ValidationError "README.md: playbook '$playbookName' is not listed"
         }
@@ -257,72 +301,30 @@ if (Test-Path -LiteralPath $playbooksRoot -PathType Container) {
                 Add-ValidationError "README.md: playbook '$playbookName' entry must be marked *($playbookStatus)*"
             }
         }
-        if ($indexPageText) {
-            $playbookCards = [regex]::Matches($indexPageText, '(?s)<article class="pb[^"]*">(?<body>.*?)</article>')
-            $playbookCard = $playbookCards | Where-Object { $_.Groups['body'].Value.Contains($playbookLink) } | Select-Object -First 1
-            if (-not $playbookCard) {
-                Add-ValidationError "docs/index.html: playbook '$playbookName' has no card article containing $playbookLink"
+        $book = $catalogBooks[$playbookName]
+        if (-not $book) {
+            Add-ValidationError "catalog.js: missing playbook '$playbookName'"
+        }
+        else {
+            $steps = @($book[4] | ForEach-Object { 'dia-' + $_[0] })
+            $branches = $playbookPatternMatch.Groups['value'].Value.Trim() -eq 'fan-out'
+            if ([bool]$book[5] -ne $branches) {
+                Add-ValidationError "catalog.js: wrong sequence or branch pattern for '$playbookName'"
             }
-            else {
-                $playbookCardBody = $playbookCard.Groups['body'].Value
-                $playbookCardStatusDot = [regex]::Match($playbookCardBody, '<span class="skill-dot (?<status>[a-z-]+)" data-pb-status="[^"]*"></span>')
-                if (-not $playbookCardStatusDot.Success -or $playbookCardStatusDot.Groups['status'].Value.Trim() -ne $playbookStatus) {
-                    Add-ValidationError "docs/index.html: playbook '$playbookName' card title dot must read '$playbookStatus'"
-                }
-                $playbookCardDots = [regex]::Matches($playbookCardBody, '<span class="skill-dot (?<status>[a-z-]+)" data-skill="(?<skill>[^"]+)"></span>')
-                if ($playbookCardDots.Count -ne $playbookSkills.Count) {
-                    Add-ValidationError "docs/index.html: playbook '$playbookName' card must show exactly one skill dot per connected skill"
-                }
-                foreach ($playbookCardDot in $playbookCardDots) {
-                    $dotSkill = $playbookCardDot.Groups['skill'].Value
-                    $dotSkillName = $dotSkill.TrimStart('$')
-                    $dotStatus = $playbookCardDot.Groups['status'].Value.Trim()
-                    if (-not $playbookSkills.Contains($dotSkillName)) {
-                        Add-ValidationError "docs/index.html: playbook '$playbookName' card shows a dot for unconnected skill '$dotSkill'"
-                        continue
-                    }
-                    if ($dotStatus -ne $playbookSkillStatuses[$dotSkillName]) {
-                        Add-ValidationError "docs/index.html: playbook '$playbookName' card dot for '$dotSkill' reads '$dotStatus' but the skill status is '$($playbookSkillStatuses[$dotSkillName])'"
-                    }
-                }
+            # Descriptions can mention a later skill before the first numbered step.
+            $ordered = @([regex]::Matches($playbookBody, '(?m)^(?:\d+\.|-)\s+`\$(dia-[a-z0-9-]+)`') |
+                ForEach-Object { $_.Groups[1].Value })
+            if (($steps -join ',') -cne ($ordered -join ',') -or
+                (($steps | Sort-Object) -join ',') -cne (($playbookSkills | Sort-Object) -join ',')) {
+                Add-ValidationError "catalog.js: steps for '$playbookName' must match the connected skills in source order"
             }
         }
     }
 }
 
-if (Test-Path -LiteralPath $indexPagePath -PathType Leaf) {
-    $indexPageText = Get-Content -Raw -LiteralPath $indexPagePath
-    foreach ($archivedSkill in $archivedSkills) {
-        if ($indexPageText.Contains('$' + $archivedSkill)) {
-            Add-ValidationError "docs/index.html: archived skill '$archivedSkill' must stay outside the active catalog"
-        }
-        if (-not $readmeText.Contains("skills/$archivedSkill/SKILL.md")) {
-            Add-ValidationError "README.md: archived skill '$archivedSkill' must have a recovery link"
-        }
-    }
-    foreach ($catalogSkill in $catalogSkills) {
-        if (-not $indexPageText.Contains('$' + $catalogSkill)) {
-            Add-ValidationError "docs/index.html: cataloged skill '$catalogSkill' must appear in the landing page catalog"
-        }
-    }
-    foreach ($developmentSkill in $developmentSkills) {
-        if (-not $indexPageText.Contains('$' + $developmentSkill)) {
-            Add-ValidationError "docs/index.html: development skill '$developmentSkill' must appear in the landing page catalog"
-        }
-    }
-
-    $landingCardPattern = [regex]'(?s)<a class="skill"[^>]*data-status="(?<status>[^"]*)"[^>]*>\s*<span class="status-chip[^"]*">(?<chip>[^<]*)</span>'
-    $landingCards = $landingCardPattern.Matches($indexPageText)
-    foreach ($landingCard in $landingCards) {
-        $chipText = $landingCard.Groups['chip'].Value.Trim()
-        $cardStatus = $landingCard.Groups['status'].Value.Trim()
-        if ($chipText -ne $cardStatus) {
-            Add-ValidationError "docs/index.html: skill card chip '$chipText' does not match data-status '$cardStatus'"
-        }
-    }
-    $cardCount = [regex]::Matches($indexPageText, 'data-status=').Count
-    if ($cardCount -ne $landingCards.Count) {
-        Add-ValidationError "docs/index.html: found $cardCount skill cards with data-status but only $($landingCards.Count) with a status chip; every card needs one matching status chip"
+foreach ($archivedSkill in $archivedSkills) {
+    if (-not $readmeText.Contains("skills/$archivedSkill/SKILL.md")) {
+        Add-ValidationError "README.md: archived skill '$archivedSkill' must have a recovery link"
     }
 }
 
@@ -407,6 +409,3 @@ if ($errors.Count -gt 0) {
 }
 
 Write-Host 'Repository validation passed.'
-
-
-
