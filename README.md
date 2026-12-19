@@ -4,6 +4,12 @@ This repository is the reviewed source for DIA skills used in TritonAI Harness o
 
 ## Skill catalog
 
+Open [DIA Skills and Playbooks](docs/index.html) to browse production skills by type of work. Choose **All stages** to include testing and development skills, or search across the whole catalog. Each entry explains when to use it, what to bring and what to paste into TritonAI Harness. **Where it fits** links to playbooks and highlights the selected skill. Check off steps as you go. Checks reset on reload.
+
+The latest change appears below the page introduction. Select the headline to open the affected skill or playbook. **All updates** shows earlier changes and what they mean for your work.
+
+Use **Install this skill** on an entry for a single install. **Install skills** also offers the standard set, all active skills or the skills in one playbook. Copy the request into Harness or use the PowerShell instructions. The toolbox itself never installs or runs a skill.
+
 | Skill | Use it for | Invocation |
 | --- | --- | --- |
 | [`dia-local-data-explorer`](skills/dia-local-data-explorer/SKILL.md) *(development)* | Creating a local project for one CSV or XLSX sheet, asking questions, saving real-data visuals, and building an offline HTML dashboard | `$dia-local-data-explorer` |
@@ -32,7 +38,7 @@ This repository is the reviewed source for DIA skills used in TritonAI Harness o
 | [`dia-tableau-workbook-intake`](skills/dia-tableau-workbook-intake/SKILL.md) *(development)* | Extracting deterministic workbook facts, fields, and model structure into workbook-facts.yaml | `$dia-tableau-workbook-intake` |
 | [`dia-start-my-day`](skills/dia-start-my-day/SKILL.md) *(testing)* | Choosing today's focus in chat from open assigned ClickUp tasks, today's and the next two days' Outlook calendar, and the last 72 hours of mail; HTML on request | `$dia-start-my-day` |
 
-Each skill's `SKILL.md` frontmatter declares its lifecycle with `metadata.status: development`, `testing`, `production`, or `archived`. Skills start in development, get promoted to testing, and finally to production. The landing page in `docs/index.html` catalogs every active skill behind a multi-select lifecycle filter that defaults to production and testing, shows a count on every lifecycle chip plus an All chip, and pairs the filter with live search, group jump links, and per-card copy-command buttons. It marks each entry with a small lifecycle indicator, sorts entries production, testing, then development, explains the lifecycle meanings in plain language, adds a playbook sequence banner and a compact skill-to-playbook composition graphic, and uses inline locally bundled icons instead of a CDN. The repository validator enforces that every active skill appears. Archived skills are retained outside the active catalog and excluded from bulk installation.
+Each skill's `SKILL.md` frontmatter declares its lifecycle with `metadata.status: development`, `testing`, `production`, or `archived`. Skills start in development, get promoted to testing, and finally to production. The landing page shows the stage of each skill. The repository validator checks every active skill and its stage against the catalog. Archived skills are retained outside the active catalog and excluded from bulk installation.
 
 `dia-new-workspace` replaces the separate simple and data-analysis workspace creators while preserving both layouts. It is in production after a live Harness pilot of the combined interview, file moves, and planning handoff. Existing installations are not changed by this repository update.
 
@@ -61,7 +67,7 @@ Playbooks in [playbooks/](playbooks/) chain reviewed skills into end-to-end DIA 
 - [Workspace to first answer](playbooks/workspace-to-first-answer.md) *(development)* - create the analysis workspace, link one source file, and answer ad hoc questions from it with read-only SQL.
 - [Data model to documentation](playbooks/data-model-to-documentation.md) *(development)* - extract facts from one Oracle BI Publisher data model, profile its structure, then draft analyst-facing documentation in sequence.
 
-A playbook's status follows its connected skills: `production` when every connected skill is production, `testing` when every connected skill is in testing or production and at least one is still testing, and `development` when any connected skill is still in development. Only testing and production playbooks are ready for staff use. The landing page colors a dot beside each playbook title to show the playbook's lifecycle and a dot beside every skill step to show that skill's lifecycle, with a color legend at the top of the playbook section.
+A playbook's status follows its connected skills: `production` when every connected skill is production, `testing` when every connected skill is in testing or production and at least one is still testing, and `development` when any connected skill is still in development. Only testing and production playbooks are ready for staff use. Open a playbook to see the stage of each skill, the order of the steps and what to bring to the next step.
 
 ## Install skills
 

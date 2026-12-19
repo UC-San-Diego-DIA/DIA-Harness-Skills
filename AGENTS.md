@@ -14,6 +14,7 @@ This repository stores reusable skills for DIA staff who use TritonAI Harness on
 | `docs/adr/` | Decisions whose tradeoffs would be hard to reconstruct |
 | `playbooks/` | Ordered skill sequences for end-to-end workflows |
 | `docs/index.html` | Repository landing page mirroring the skill and playbook catalog |
+| `docs/catalog/` | DIA Skills and Playbooks data in `catalog.js`, change notes in `updates.js`, examples and handoffs in `guidance.js`, plus the scripts and styles for `docs/index.html`. |
 | `scripts/` | Installer, installer tests, and repository validation |
 | `skills/` | Source skill packages |
 | `third-party/` | Pinned upstream archives used by the installer |
@@ -87,7 +88,7 @@ Only add optional directories when the skill uses them. Do not add a README or c
 - Read `README.md`, `CONTEXT.md`, and the relevant skill before changing behavior.
 - Keep each skill focused on one outcome.
 - Use lowercase hyphenated skill names prefixed with `dia-` for skill folders.
-- Keep the display name and slug consistent: a skill's folder, `SKILL.md` `name`, and `agents/openai.yaml` slug are `dia-` plus the lowercase hyphenated display name, and users invoke it as `$dia-<name>` (for example, "Analyze Local Data" is `dia-analyze-local-data`, invoked as `$dia-analyze-local-data`). When naming or renaming a skill, update the folder, `SKILL.md`, `agents/openai.yaml`, the `README.md` and `docs/index.html` catalogs, and any scripts, tests, or workflows that reference the slug.
+- Keep the display name and slug consistent: a skill's folder, `SKILL.md` `name`, and `agents/openai.yaml` slug are `dia-` plus the lowercase hyphenated display name, and users invoke it as `$dia-<name>` (for example, "Analyze Local Data" is `dia-analyze-local-data`, invoked as `$dia-analyze-local-data`). When naming or renaming a skill, update the folder, `SKILL.md`, `agents/openai.yaml`, the `README.md` and `docs/catalog/catalog.js` catalogs, and any scripts, tests, or workflows that reference the slug.
 - Declare each skill's lifecycle in its `SKILL.md` frontmatter as `metadata.status: development`, `testing`, `production`, or `archived`. Skills start in development, get promoted to testing, and finally to production. Archived skills stay in the repository but are excluded from active catalogs and bulk installation. The landing page catalogs active skills with production selected by default.
 - Keep user-specific data and secrets out of the repository.
 - Preserve explicit invocation policies.
