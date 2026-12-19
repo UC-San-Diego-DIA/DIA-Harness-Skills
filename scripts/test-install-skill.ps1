@@ -99,6 +99,25 @@ try {
         Assert-True (Test-Path -LiteralPath $installedAllEntry -PathType Leaf) "$($sourceSkillDirectory.Name) was not installed by -All."
     }
 
+    $production = Join-Path $resolvedTestRoot 'production'
+    & $installer -Status production -Destination $production -Force | Out-Null
+    $bundle = Join-Path $production 'dia-tableau-ai/upstream'
+    $archive = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $PSScriptRoot '../third-party/tableau-ai-skill.zip'))
+    try {
+        $files = @($archive.Entries | Where-Object { $_.Name })
+        Assert-True ($files.Count -eq 24) 'Unexpected Tableau AI archive inventory.'
+        Assert-True (@(Get-ChildItem -LiteralPath $bundle -File -Recurse).Count -eq $files.Count) 'Unexpected installed Tableau AI inventory.'
+        foreach ($entry in $files) {
+            $relative = $entry.FullName.Split('/', 2)[1]
+            $stream = $entry.Open()
+            try { $expected = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+            finally { $stream.Dispose() }
+            $actual = (Get-FileHash -LiteralPath (Join-Path $bundle $relative) -Algorithm SHA256).Hash
+            Assert-True ($expected -eq $actual) "Tableau AI file changed during installation: $relative"
+        }
+    }
+    finally { $archive.Dispose() }
+
     $conflictRejected = $false
     try {
         & $installer -All -Skill dia-start-my-day -Destination $allDestination -Force | Out-Null
@@ -117,6 +136,7 @@ try {
         'dia-new-workspace',
         'dia-plan-my-project',
         'dia-start-my-day',
+        'dia-tableau-ai',
         'dia-transcript-to-kpis',
         'dia-transcript-to-meeting-notes',
         'dia-transcript-to-process-map',

@@ -28,6 +28,7 @@ This repository is the reviewed source for DIA skills used in TritonAI Harness o
 | [`dia-tableau-workbook-audit`](skills/dia-tableau-workbook-audit/SKILL.md) *(development)* | Auditing one Tableau workbook's facts: sheet usage, orphan sheets, duplicate names, calculation reuse, and parameters | `$dia-tableau-workbook-audit` |
 | [`dia-tableau-dataset-intelligence`](skills/dia-tableau-dataset-intelligence/SKILL.md) *(development)* | Building one complete Dataset Intelligence Pack from a TWB or TWBX: identity, dictionary, model/grain, glossary, metric proposals, and questions, with opt-in local Hyper value profiling | `$dia-tableau-dataset-intelligence` |
 | [`dia-tableau-data-dictionary`](skills/dia-tableau-data-dictionary/SKILL.md) *(development)* | Enriching Tableau field meanings from workbook and supplied context, then generating a concise analyst reference from versioned YAML | `$dia-tableau-data-dictionary` |
+| [`dia-tableau-ai`](skills/dia-tableau-ai/SKILL.md) *(production)* | Using Tomer Moskov's original Tableau AI Skill for workbooks, data sources and Tableau Server or Cloud operations | `$dia-tableau-ai` |
 | [`dia-tableau-workbook-intake`](skills/dia-tableau-workbook-intake/SKILL.md) *(development)* | Extracting deterministic workbook facts, fields, and model structure into workbook-facts.yaml | `$dia-tableau-workbook-intake` |
 | [`dia-start-my-day`](skills/dia-start-my-day/SKILL.md) *(testing)* | Choosing today's focus in chat from open assigned ClickUp tasks, today's and the next two days' Outlook calendar, and the last 72 hours of mail; HTML on request | `$dia-start-my-day` |
 
@@ -87,6 +88,8 @@ Use `-All` when you help test skills that are still in development. Add `-Force`
 
 `dia-tableau-dataset-intelligence` accepts TWB or TWBX and produces six structured YAML assets plus generated Markdown/CSV views. Its installer bundles the maintained dictionary and intake runtimes, including model extraction, so it can be installed alone. Metadata-only behavior is the default. Opt-in `pack.py init --profile-values` requires `tableauhyperapi` and a TWBX containing one Hyper extract; it records local row/null counts and bounded value summaries as immutable evidence. Observations do not establish business correctness or approve proposed code meanings. It does not execute proposed metrics or publish.
 
+Install Tableau AI with `pwsh -File .\scripts\install-skill.ps1 -Skill dia-tableau-ai` or include it with `-Status production`. After restarting Harness, invoke `$dia-tableau-ai`. The installer unpacks [Tomer Moskov's original MIT-licensed skill](https://github.com/TomerMoskov/tableau-ai-skill) locally. It requires no GitHub connection at install time. See the [packaging decision](docs/adr/0007-package-tableau-ai.md) for the pinned version, dependencies and environment-specific examples.
+
 For `dia-tableau-data-dictionary`, the installer bundles the maintained workbook-intake helpers and shared schema so the skill works on its own. It also includes the schema with workbook intake. No separate intake installation is required for the dictionary.
 
 The installer copies the source skill into `%USERPROFILE%\.tritonai-harness\codex\skills`. It asks before replacing an installed copy and keeps the previous copy in a timestamped backup directory.
@@ -109,6 +112,7 @@ DIA-Harness-Skills/
 |-- docs/adr/              Decisions that need their reasoning preserved
 |-- scripts/               Installation and repository checks
 |-- skills/                Source skills
+|-- third-party/           Pinned original skill archives
 |-- AGENTS.md              Instructions for agents working in this repo
 |-- CONTEXT.md             Project glossary
 |-- CONTRIBUTING.md        Team contribution process

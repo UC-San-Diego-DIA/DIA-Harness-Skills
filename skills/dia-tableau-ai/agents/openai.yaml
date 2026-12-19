@@ -1,0 +1,7 @@
+interface:
+  display_name: "DIA Tableau AI"
+  short_description: "Use the original Tableau AI workbook and server tools"
+  default_prompt: "Use $dia-tableau-ai to help with my Tableau task."
+
+policy:
+  allow_implicit_invocation: false

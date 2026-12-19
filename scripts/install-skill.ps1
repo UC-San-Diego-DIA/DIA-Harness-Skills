@@ -134,6 +134,17 @@ foreach ($currentSkill in $skillsToInstall) {
     try {
         Copy-Item -LiteralPath $sourceSkill -Destination $stagingSkill -Recurse
 
+        if ($currentSkill -eq 'dia-tableau-ai') {
+            $archive = Join-Path $repositoryRoot 'third-party/tableau-ai-skill.zip'
+            $expectedHash = 'fc814bd89c71a8b7355ba068e0330ae0320a0c5f43f8f8fecb98f495d5b410c7'
+            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expectedHash) {
+                throw 'Tableau AI archive differs from the reviewed version.'
+            }
+            [System.IO.Compression.ZipFile]::ExtractToDirectory($archive, $stagingSkill)
+            $original = Join-Path $stagingSkill 'tableau-ai-skill-51dc20b3ac7d9947dc4a320f8cd3cacefd8eb0f2'
+            Rename-Item -LiteralPath $original -NewName 'upstream'
+        }
+
         # Bundle maintained intake helpers without a second installed skill.
         if ($currentSkill -eq 'dia-local-data-explorer') {
             Copy-Item -LiteralPath (Join-Path $sourceRoot 'dia-analyze-local-data\scripts\duckdb_analysis.py') -Destination (Join-Path $stagingSkill 'scripts')

@@ -16,6 +16,7 @@ This repository stores reusable skills for DIA staff who use TritonAI Harness on
 | `docs/index.html` | Repository landing page mirroring the skill and playbook catalog |
 | `scripts/` | Installer, installer tests, and repository validation |
 | `skills/` | Source skill packages |
+| `third-party/` | Pinned upstream archives used by the installer |
 | `.github/workflows/` | Automated repository checks |
 
 ## Skill package shape
@@ -72,6 +73,8 @@ Only add optional directories when the skill uses them. Do not add a README or c
 `dia-tableau-dataset-intelligence` owns one complete local Dataset Intelligence Pack from one TWB or TWBX: a versioned dataset manifest, contextual field dictionary, model/grain specification, business glossary, metric proposals, and analytical questions, with deterministic generated reader views. It reuses maintained dictionary/intake helpers, keeps extraction snapshots immutable, and validates identity, provenance, reviews, references, and proposal gates. Metadata-only behavior is the default; opt-in profiling reads the single packaged Hyper extract locally with read-only queries and records immutable row/null counts and bounded value summaries. Observed code meanings remain labeled proposals until explicit approval. It does not execute source SQL or proposed metrics, verify business correctness or data constraints, connect external systems, publish, or promote proposals to an enterprise registry.
 
 `dia-tableau-data-dictionary` owns structured, versioned `data-dictionary.yaml` metadata from one local Tableau workbook and its deterministically generated `data-dictionary.md` view. Internal intake helpers extract immutable evidence; the LLM builds dataset context and enriches every business field's meaning, relevant units/codes/derivations, cautions, and questions from workbook and supplied documentation. Structured annotations retain evidence and review status before a concise analyst reference is rendered; review changes revise YAML first. It includes hidden and dashboard-unused fields, keeps parameters separate, preserves recorded descriptions and formulas, and labels interpretations and unresolved meanings. It does not read data values or extracts, connect to Tableau or databases, profile datasets, author dashboard documentation or audits, publish, or modify the source workbook.
+
+`dia-tableau-ai` packages Tomer Moskov's original Tableau AI Skill for explicit invocation in Harness. The DIA entry point owns lifecycle metadata and path resolution. Preserve the pinned archive, license, workbook and data-source guidance, workflow, schemas, generator, parser and REST client intact. See the packaging decision in `docs/adr/0007-package-tableau-ai.md` for updates.
 
 `dia-tableau-workbook-intake` owns local, deterministic extraction of workbook facts, data-source fields, and recorded logical/physical model structure from one Tableau workbook package or workbook XML document into `workbook-facts.yaml`. It does not open Tableau, connect to Tableau Server, read the package's data extract, interpret business meaning, author documentation, or change source files.
 
